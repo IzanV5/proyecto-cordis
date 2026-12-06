@@ -140,20 +140,62 @@ Por tanto, el baseline servirá como punto de referencia para comparar el rendim
 
 La evaluación sobre el conjunto de test se reserva para la fase final, una vez seleccionados los modelos y sus hiperparámetros mediante el conjunto de validación. De esta forma, se evita utilizar los datos de prueba durante la toma de decisiones y se obtiene una evaluación final independiente.
 
+### Preprocesamiento y representaciones textuales
+Para aplicar los modelos de clasificación automática, es necesario transformar los resúmenes de los proyectos en representaciones numéricas. Para ello, se utilizan dos técnicas: TF-IDF y Word2Vec.
+#### Preprocesamiento del texto
+Antes de generar las representaciones, se realiza un preprocesamiento de los resúmenes mediante la librería spaCy, que incluye:
+- Conversión del texto a minúsculas.
+- Tokenización.
+- Eliminación de stopwords.
+- Eliminación de tokens no alfabéticos y palabras demasiado cortas.
+- Lematización.
+Este proceso permite reducir el ruido del texto y normalizar las palabras, facilitando la generación de las representaciones.
+#### Representación TF-IDF
+TF-IDF (Term Frequency – Inverse Document Frequency) permite representar los resúmenes mediante vectores numéricos que reflejan la importancia de los términos dentro de cada documento y del conjunto de documentos.
+
+Se asigna un mayor peso a los términos que son frecuentes en un documento, pero poco frecuentes en el conjunto de documentos, favoreciendo la identificación de palabras relevantes para la clasificación.
+
+El vocabulario y los pesos IDF se calculan exclusivamente utilizando el conjunto de entrenamiento. Posteriormente, se transforman los conjuntos de validación y test utilizando el mismo vectorizador, evitando fugas de información.
+
+Las dimensiones de las matrices obtenidas son:
+
+#### Representación Word2Vec
+Word2Vec permite representar las palabras mediante vectores densos que capturan relaciones semánticas a partir del contexto en el que aparecen.
+
+Para obtener una representación de cada resumen, se calcula la media de los vectores de las palabras que pertenecen al vocabulario del modelo.
+
+El modelo se entrena exclusivamente con el conjunto de entrenamiento, utilizando una semilla fija de 42 y un único trabajador para favorecer la reproducibilidad.
+
+Las dimensiones de las matrices obtenidas son:
+
+**Análisis de palabras fuera del vocabulario (OOV)**
+Se analiza el porcentaje de tokens que no pertenecen al vocabulario aprendido por Word2Vec.
+
+Las palabras desconocidas se omiten durante el cálculo del vector medio. Si un documento no contiene ninguna palabra conocida, se le asigna un vector de ceros.
+
+Los resultados muestran una elevada cobertura del vocabulario, superior al 97 % en los tres conjuntos.
+
+Como era de esperar, el porcentaje de palabras desconocidas es mayor en validación y test, ya que estos conjuntos no se han utilizado durante el entrenamiento de Word2Vec.
+
+Únicamente un documento de validación no contiene palabras pertenecientes al vocabulario, por lo que se le asigna un vector de ceros.
+
+
 ### Conclusiones del análisis exploratorio
 El análisis exploratorio permite extraer las siguientes conclusiones:
 
-**1. Desequilibrio entre categorías**: las 39 categorías de segundo nivel presentan frecuencias diferentes, lo que puede dificultar la clasificación de las clases minoritarias. Por ello, se utiliza macro-F1 para complementar la accuracy.
+**1. Calidad y disponibilidad de los datos**: de los 35.378 proyectos originales, se conservan 31.982 proyectos con categorías científicas válidas, lo que representa el 90,40 % del conjunto de datos inicial.
 
-**2. Disponibilidad de información textual**: los resúmenes contienen una cantidad considerable de texto, lo que permite aplicar diferentes técnicas de representación y clasificación automática.
+**2. Desequilibrio entre categorías**: las 39 categorías de segundo nivel presentan frecuencias diferentes, lo que puede dificultar la clasificación de las clases minoritarias. Por ello, se utiliza macro-F1 para complementar la accuracy.
 
-**3. Distribución temporal y geográfica**: el número de proyectos varía según el año y el país coordinador, con una mayor representación de determinados países europeos.
+**3. Disponibilidad de información textual**: los resúmenes presentan una longitud media de aproximadamente 265 palabras y una mediana de 276 palabras. El 50 % de los resúmenes contiene entre 257 y 289 palabras, lo que indica una longitud relativamente homogénea y una cantidad considerable de información textual para aplicar técnicas de representación y clasificación automática.
 
-**4. Vocabulario científico**: los resúmenes presentan términos frecuentes relacionados con la investigación, la innovación y el desarrollo tecnológico. Esto hace necesario utilizar representaciones que permitan distinguir los términos más informativos de cada categoría.
+**4. Distribución temporal y geográfica**: el número de proyectos varía según el año y el país coordinador, con una mayor representación de determinados países europeos.
 
-**5. Necesidad de modelos más avanzados**: el clasificador de clase mayoritaria obtiene un rendimiento muy limitado, especialmente en macro-F1, por lo que resulta necesario evaluar modelos basados en TF-IDF, Word2Vec y BERT.
+**5. Vocabulario científico**: los resúmenes presentan términos frecuentes relacionados con la investigación, la innovación y el desarrollo tecnológico. Esto justifica el uso de representaciones que permitan distinguir los términos más informativos de cada categoría y capturar relaciones semánticas entre palabras.
 
-En conclusión, el EDA permite comprender las características del problema y proporciona una base para interpretar los resultados de los modelos de clasificación.
+**6. Necesidad de modelos más avanzados**: el clasificador de clase mayoritaria obtiene un rendimiento muy limitado, especialmente en macro-F1, por lo que resulta necesario evaluar modelos basados en TF-IDF, Word2Vec y BERT.
+
+En conclusión, el EDA permite comprender las características del problema, justificar las decisiones metodológicas y proporcionar una base para interpretar los resultados de los modelos de clasificación.
 
 Todas las gráficas se encuentran disponibles en resultados/graficas/ y pueden visualizarse directamente desde este README sin necesidad de ejecutar los cuadernos.
 
