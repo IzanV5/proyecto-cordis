@@ -159,6 +159,8 @@ El vocabulario y los pesos IDF se calculan exclusivamente utilizando el conjunto
 
 Las dimensiones de las matrices obtenidas son:
 
+<img width="100" alt="Dimensiones TF-IDF" src="resultados/tfidf_joblib_Monica.png" />
+
 #### Representación Word2Vec
 Word2Vec permite representar las palabras mediante vectores densos que capturan relaciones semánticas a partir del contexto en el que aparecen.
 
@@ -168,10 +170,14 @@ El modelo se entrena exclusivamente con el conjunto de entrenamiento, utilizando
 
 Las dimensiones de las matrices obtenidas son:
 
+<img width="100" alt="Dimensiones Word2Vec" src="resultados/word2vec_joblib_Monica.png" />
+
 **Análisis de palabras fuera del vocabulario (OOV)**
 Se analiza el porcentaje de tokens que no pertenecen al vocabulario aprendido por Word2Vec.
 
 Las palabras desconocidas se omiten durante el cálculo del vector medio. Si un documento no contiene ninguna palabra conocida, se le asigna un vector de ceros.
+
+<img width="850" alt="Resultados OOV Word2Vec" src="resultados/Monica_word2vec_oov.csv" />
 
 Los resultados muestran una elevada cobertura del vocabulario, superior al 97 % en los tres conjuntos.
 
