@@ -179,12 +179,15 @@ contexto; BERT congelado usa el contexto, pero no está adaptado a la tarea.
 
 - **Regresión logística** con las tres representaciones y la misma búsqueda: `C` en
   `[0.5, 2.0]`, con y sin `class_weight="balanced"` (`lbfgs`, 600 iteraciones). Word2Vec y
-  BERT se estandarizan con entrenamiento. Al usar el mismo clasificador, las diferencias entre
-  representaciones se deben a la representación.
+  BERT se estandarizan con entrenamiento. Se eligió porque es rápida con miles de columnas
+  dispersas como las de TF-IDF y porque, al usar el mismo clasificador con las tres
+  representaciones, las diferencias se deben solo a la representación.
 - **Red propia (PyTorch) con Word2Vec:** una capa oculta ReLU con dropout. Se prueban 128
   neuronas, dropout 0,2 y tasa 0,001, y 256 neuronas, dropout 0,3 y tasa 0,0005, con Adam,
   lotes de 256 y entropía cruzada ponderada por clase. Hasta 30 épocas, parando tras cinco sin
-  mejorar el macro-F1 de validación y recuperando la mejor.
+  mejorar el macro-F1 de validación y recuperando la mejor. Es deliberadamente sencilla:
+  Word2Vec ya da un vector de 300 dimensiones por resumen, y lo que se quiere comprobar es si
+  un modelo no lineal mejora a la regresión logística con la misma entrada.
 
 Se ajustan en los dos niveles. Búsquedas y configuraciones en `resultados/busqueda_*_izan.csv`
 y `configuraciones_izan.json`.
@@ -277,9 +280,12 @@ no compensarían.
 Sin pesos, la pérdida de validación bajaba en las tres épocas. En nivel 1 sube algo en la
 tercera (0,809 → 0,762 → 0,796), pero el macro-F1 sigue mejorando y se conserva esa época.
 
+![F1 por clase de BERT sin pesos, validación](resultados/graficas/f1_por_clase_finetuning_bert_n2_lr3e-05_val.png)
+
 ![F1 por clase del modelo elegido, validación](resultados/graficas/f1_por_clase_finetuning_scibert_n2_lr3e-05_pesos_ep4_val.png)
 
-Con los pesos, las categorías con F1 = 0 pasan de 9 a 1 (*other medical sciences*, con 2
+Comparando las dos figuras (BERT sin pesos arriba, SciBERT con pesos abajo), las categorías
+con F1 = 0 pasan de 9 a 1 (*other medical sciences*, con 2
 proyectos en validación). Las otras 8 (ingeniería química, ingeniería médica, biotecnología
 industrial, ciencias veterinarias…) pasan a tener F1 entre 0,14 y 0,59, y las categorías
 grandes (500 proyectos o más) pierden como mucho 0,021. Por eso sube el macro-F1 sin que baje
@@ -374,6 +380,8 @@ muestreo, y no cambia ninguna conclusión.
 ![Matriz de confusión del mejor modelo, test, nivel 2](resultados/graficas/confusion_finetuning_scibert_n2_lr3e-05_pesos_ep4_test.png)
 
 ![Matriz de confusión, test, nivel 1](resultados/graficas/confusion_finetuning_bert_n1_lr3e-05_test.png)
+
+![F1 por clase, test, nivel 1](resultados/graficas/f1_por_clase_finetuning_bert_n1_lr3e-05_test.png)
 
 Algo más de la mitad de los errores de nivel 2 (y el 61 % en nivel 1) son otra categoría que
 el proyecto también tiene, pero que descartamos al quedarnos con la primera. Si contaran como
