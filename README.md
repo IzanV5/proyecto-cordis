@@ -532,5 +532,5 @@ Uso de IA (todos los resultados y figuras proceden de ejecuciones reales):
 - **Mónica** utilizó ChatGPT como apoyo para identificar y solucionar errores de programación.
 - **Izan** utilizó ChatGPT como ayuda para completar y revisar el código y la documentación de
   su parte.
-- **Sara** utilizó Claude (Anthropic) como apoyo para identificar y solucionar errores de
+- **Sara** utilizó Claude como apoyo para identificar y solucionar errores de
   programación y para la documentación.
