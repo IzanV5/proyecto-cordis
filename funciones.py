@@ -1,12 +1,11 @@
 """Funciones compartidas por los tres cuadernos del proyecto CORDIS.
 
-La preparación de etiquetas y las representaciones parten del cuaderno original.
-Cada cuaderno se puede abrir por separado y usa las mismas particiones.
-Responsable del mantenimiento de este archivo: Izan.
+Cada cuaderno usa las mismas particiones y el mismo formato de resultados.
 """
 
 import ast
 import hashlib
+import os
 from pathlib import Path
 
 import numpy as np
@@ -15,10 +14,13 @@ import pandas as pd
 
 RAIZ = Path(__file__).resolve().parent
 DATOS = RAIZ / "datos"
-CACHE = DATOS / "cache"
-RESULTADOS = RAIZ / "resultados"
+# Una reproducción independiente conserva los resultados y pesos de la entrega.
+REPRODUCCION = os.environ.get("CORDIS_REPRODUCCION") == "1"
+CACHE = DATOS / "cache" / "reproduccion" if REPRODUCCION else DATOS / "cache"
+RESULTADOS = RAIZ / ("resultados_reproduccion" if REPRODUCCION else "resultados")
 FIGURAS = RESULTADOS / "graficas"
-PARTICIONES = RESULTADOS / "particiones.csv"
+PARTICIONES = RAIZ / "resultados" / "particiones.csv"
+MODELOS_TRANSFORMERS = RAIZ / "modelos" / "reproduccion" if REPRODUCCION else RAIZ / "modelos"
 SEMILLA = 42
 NOMBRES_CONJUNTOS = ("train", "val", "test")
 
@@ -295,11 +297,7 @@ def guardar_metricas(
     experimento, representacion, modelo, nivel, conjunto, metricas,
     archivo="metricas.csv",
 ):
-    """Añade o actualiza un resultado, permitiendo un CSV por persona.
-
-    Las llamadas anteriores siguen escribiendo en metricas.csv. Para trabajar
-    por separado se usa, por ejemplo, archivo="metricas_izan.csv".
-    """
+    """Añade o actualiza un resultado en el CSV del tipo de modelo indicado."""
     RESULTADOS.mkdir(parents=True, exist_ok=True)
     ruta = RESULTADOS / archivo
     ruta.parent.mkdir(parents=True, exist_ok=True)
@@ -327,7 +325,7 @@ def guardar_metricas(
 
 
 def guardar_predicciones(experimento, nivel, conjunto, conjuntos, y_predicha):
-    """Guarda predicciones con el formato que consume el cuaderno de Sara."""
+    """Guarda una predicción por proyecto con los códigos EuroSciVoc originales."""
     if nivel not in (1, 2) or conjunto not in NOMBRES_CONJUNTOS:
         raise ValueError("El nivel o el conjunto indicado no es válido.")
     parte = conjuntos[conjunto]
@@ -350,3 +348,109 @@ def guardar_predicciones(experimento, nivel, conjunto, conjuntos, y_predicha):
     ruta = carpeta / f"{experimento}_{conjunto}.csv"
     tabla.to_csv(ruta, index=False)
     return ruta
+
+
+def cargar_predicciones(ruta, conjuntos):
+    """Comprueba esquema, etiquetas, identificadores, orden y clases de un CSV."""
+    tabla = pd.read_csv(ruta)
+    columnas = ["projectID", "nivel", "conjunto", "y_real", "y_pred"]
+    if tabla.empty or tabla.columns.tolist() != columnas:
+        raise ValueError(f"Formato de predicciones incorrecto: {ruta}")
+    if tabla["nivel"].nunique() != 1 or tabla["conjunto"].nunique() != 1:
+        raise ValueError(f"Niveles o conjuntos mezclados: {ruta}")
+    nivel, conjunto = int(tabla.nivel.iloc[0]), tabla.conjunto.iloc[0]
+    if nivel not in (1, 2) or conjunto not in NOMBRES_CONJUNTOS:
+        raise ValueError(f"Nivel o conjunto incorrecto: {ruta}")
+    parte = conjuntos[conjunto]
+    columna = f"label_nivel{nivel}"
+    if not tabla.projectID.is_unique or not np.array_equal(tabla.projectID, parte.projectID):
+        raise ValueError(f"Identificadores u orden incorrectos: {ruta}")
+    if not np.array_equal(tabla.y_real, parte[columna]):
+        raise ValueError(f"Etiquetas reales incorrectas: {ruta}")
+    if not set(tabla.y_pred).issubset(conjuntos["train"][columna]):
+        raise ValueError(f"Categorías predichas incorrectas: {ruta}")
+    return tabla
+
+
+def calcular_baseline(conjuntos, nivel, conjunto, guardar=False):
+    """Predice la clase mayoritaria de train y, si se solicita, guarda el CSV."""
+    columna = f"label_nivel{nivel}"
+    y_train = conjuntos["train"][columna]
+    y_real = conjuntos[conjunto][columna]
+    pred = np.full(len(y_real), int(y_train.mode().iloc[0]), dtype=int)
+    experimento = f"baseline_mayoritaria_n{nivel}"
+    if guardar:
+        guardar_predicciones(experimento, nivel, conjunto, conjuntos, pred)
+    return dict(experimento=experimento, representacion="ninguna",
+                modelo="clase mayoritaria", nivel=nivel, conjunto=conjunto,
+                **evaluar(y_real, pred, clases=sorted(y_train.unique())))
+
+
+def informe_por_clase(y_real, y_predicha, clases):
+    """Desglose completo de precisión, recall, F1 y soporte, incluidas clases sin aciertos."""
+    from sklearn.metrics import classification_report
+
+    return pd.DataFrame(classification_report(
+        y_real, y_predicha, labels=clases, output_dict=True, zero_division=0,
+    )).T
+
+
+def _codigos_confusion(y_real, y_predicha, clases):
+    """Codifica cada par real/predicho como una posición de la matriz de confusión."""
+    indices = {codigo: i for i, codigo in enumerate(clases)}
+    reales = np.fromiter((indices[c] for c in y_real), dtype=np.int64, count=len(y_real))
+    predichas = np.fromiter((indices[c] for c in y_predicha), dtype=np.int64, count=len(y_predicha))
+    return reales * len(clases) + predichas
+
+
+def _metricas_confusion(codigos, k):
+    """Métricas sobre todas las clases, con F1 cero si el denominador es cero."""
+    matriz = np.bincount(codigos, minlength=k * k).reshape(k, k)
+    aciertos = matriz.diagonal()
+    denominador = matriz.sum(axis=0) + matriz.sum(axis=1)
+    f1 = np.divide(2 * aciertos, denominador, out=np.zeros(k), where=denominador != 0)
+    return np.array([aciertos.sum() / matriz.sum(), f1.mean()])
+
+
+def bootstrap_metricas(tabla, clases, B=1000, semilla=SEMILLA):
+    """Intervalos percentiles del 95 % para accuracy y macro-F1."""
+    rng = np.random.default_rng(semilla)
+    y, p = tabla["y_real"].to_numpy(), tabla["y_pred"].to_numpy()
+    clases = list(clases)
+    codigos = _codigos_confusion(y, p, clases)
+    muestras = np.empty((B, 2))
+    for i in range(B):
+        idx = rng.integers(0, len(y), len(y))
+        muestras[i] = _metricas_confusion(codigos[idx], len(clases))
+    resultado = evaluar(y, p, clases)
+    for j, metrica in enumerate(("accuracy", "macro_f1")):
+        resultado[f"{metrica}_ic"] = tuple(np.percentile(muestras[:, j], [2.5, 97.5]))
+    return resultado
+
+
+def bootstrap_diferencia(tabla_a, tabla_b, clases, B=1000, semilla=SEMILLA):
+    """Diferencia observada A-B e intervalo pareado por identificador de proyecto."""
+    unidas = tabla_a.merge(tabla_b, on="projectID", suffixes=("_a", "_b"), validate="one_to_one")
+    if len(unidas) != len(tabla_a) or len(unidas) != len(tabla_b):
+        raise ValueError("Los modelos no tienen los mismos proyectos.")
+    if not (unidas.y_real_a == unidas.y_real_b).all():
+        raise ValueError("Las etiquetas reales de los modelos no coinciden.")
+    y = unidas.y_real_a.to_numpy()
+    a, b = unidas.y_pred_a.to_numpy(), unidas.y_pred_b.to_numpy()
+    clases = list(clases)
+    ma, mb = evaluar(y, a, clases), evaluar(y, b, clases)
+    codigos_a = _codigos_confusion(y, a, clases)
+    codigos_b = _codigos_confusion(y, b, clases)
+    rng = np.random.default_rng(semilla)
+    muestras = np.empty((B, 2))
+    for i in range(B):
+        idx = rng.integers(0, len(y), len(y))
+        muestras[i] = (_metricas_confusion(codigos_a[idx], len(clases))
+                       - _metricas_confusion(codigos_b[idx], len(clases)))
+    resultado = {}
+    for j, metrica in enumerate(("accuracy", "macro_f1")):
+        bajo, alto = np.percentile(muestras[:, j], [2.5, 97.5])
+        resultado[f"dif_{metrica}"] = ma[metrica] - mb[metrica]
+        resultado[f"dif_{metrica}_ic"] = (float(bajo), float(alto))
+        resultado[f"{metrica}_significativa"] = bool(bajo > 0 or alto < 0)
+    return resultado

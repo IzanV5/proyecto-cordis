@@ -1,6 +1,6 @@
 {
   "semilla": 42,
-  "version": "izan-v1",
+  "version": "v1",
   "criterio": "máximo macro-F1 de validación; test no usado",
   "huellas_datos": {
     "train": "36cf2c11bf6fc881d9d8ccdb8ba063297705c79b0788e822cf7401f2f5f6560e",
@@ -12,12 +12,12 @@
     "bert": "6aa7d0f064d50cb07002794eadc36f28d841e98d37737e10de16562ef264be7a"
   },
   "modelos": {
-    "izan_lr_tfidf_n2": {
+    "lr_tfidf_n2": {
       "nivel": 2,
       "representacion": "TF-IDF",
       "tipo": "lr",
       "configuracion": {
-        "experimento": "izan_lr_tfidf_n2",
+        "experimento": "lr_tfidf_n2",
         "representacion": "TF-IDF",
         "nivel": 2,
         "C": 2.0,
@@ -29,12 +29,12 @@
         "iteraciones": 37
       }
     },
-    "izan_lr_word2vec_n2": {
+    "lr_word2vec_n2": {
       "nivel": 2,
       "representacion": "Word2Vec",
       "tipo": "lr",
       "configuracion": {
-        "experimento": "izan_lr_word2vec_n2",
+        "experimento": "lr_word2vec_n2",
         "representacion": "Word2Vec",
         "nivel": 2,
         "C": 0.5,
@@ -46,12 +46,12 @@
         "iteraciones": 104
       }
     },
-    "izan_lr_bert_n2": {
+    "lr_bert_n2": {
       "nivel": 2,
       "representacion": "BERT congelado",
       "tipo": "lr",
       "configuracion": {
-        "experimento": "izan_lr_bert_n2",
+        "experimento": "lr_bert_n2",
         "representacion": "BERT congelado",
         "nivel": 2,
         "C": 0.5,
@@ -63,12 +63,12 @@
         "iteraciones": 169
       }
     },
-    "izan_lr_tfidf_n1": {
+    "lr_tfidf_n1": {
       "nivel": 1,
       "representacion": "TF-IDF",
       "tipo": "lr",
       "configuracion": {
-        "experimento": "izan_lr_tfidf_n1",
+        "experimento": "lr_tfidf_n1",
         "representacion": "TF-IDF",
         "nivel": 1,
         "C": 2.0,
@@ -80,12 +80,12 @@
         "iteraciones": 48
       }
     },
-    "izan_lr_word2vec_n1": {
+    "lr_word2vec_n1": {
       "nivel": 1,
       "representacion": "Word2Vec",
       "tipo": "lr",
       "configuracion": {
-        "experimento": "izan_lr_word2vec_n1",
+        "experimento": "lr_word2vec_n1",
         "representacion": "Word2Vec",
         "nivel": 1,
         "C": 2.0,
@@ -97,12 +97,12 @@
         "iteraciones": 90
       }
     },
-    "izan_lr_bert_n1": {
+    "lr_bert_n1": {
       "nivel": 1,
       "representacion": "BERT congelado",
       "tipo": "lr",
       "configuracion": {
-        "experimento": "izan_lr_bert_n1",
+        "experimento": "lr_bert_n1",
         "representacion": "BERT congelado",
         "nivel": 1,
         "C": 2.0,
@@ -114,12 +114,12 @@
         "iteraciones": 172
       }
     },
-    "izan_mlp_word2vec_n2": {
+    "mlp_word2vec_n2": {
       "nivel": 2,
       "representacion": "Word2Vec",
       "tipo": "mlp",
       "configuracion": {
-        "experimento": "izan_mlp_word2vec_n2",
+        "experimento": "mlp_word2vec_n2",
         "nivel": 2,
         "config": 1,
         "ocultas": 256,
@@ -130,12 +130,12 @@
         "segundos": 11.89
       }
     },
-    "izan_mlp_word2vec_n1": {
+    "mlp_word2vec_n1": {
       "nivel": 1,
       "representacion": "Word2Vec",
       "tipo": "mlp",
       "configuracion": {
-        "experimento": "izan_mlp_word2vec_n1",
+        "experimento": "mlp_word2vec_n1",
         "nivel": 1,
         "config": 1,
         "ocultas": 256,
@@ -146,12 +146,12 @@
         "segundos": 6.19
       }
     },
-    "izan_lr_metadatos_n2": {
+    "lr_metadatos_n2": {
       "nivel": 2,
       "representacion": "Metadatos",
       "tipo": "lr",
       "configuracion": {
-        "experimento": "izan_lr_metadatos_n2",
+        "experimento": "lr_metadatos_n2",
         "representacion": "Metadatos",
         "nivel": 2,
         "C": 2.0,
@@ -163,12 +163,12 @@
         "iteraciones": 37
       }
     },
-    "izan_lr_tfidf_metadatos_n2": {
+    "lr_tfidf_metadatos_n2": {
       "nivel": 2,
       "representacion": "TF-IDF + metadatos",
       "tipo": "lr",
       "configuracion": {
-        "experimento": "izan_lr_tfidf_metadatos_n2",
+        "experimento": "lr_tfidf_metadatos_n2",
         "representacion": "TF-IDF + metadatos",
         "nivel": 2,
         "C": 2.0,

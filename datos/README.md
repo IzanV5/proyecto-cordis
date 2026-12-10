@@ -1,14 +1,11 @@
 # Datos
 
-Los dos Excel del enunciado van en esta carpeta y no se suben a GitHub:
+Colocar aquí los Excel del enunciado, excluidos de GitHub: projects.xlsx y SciVocCodes.xlsx.
 
-- `projects.xlsx`
-- `SciVocCodes.xlsx`
+Las cachés originales de TF-IDF, Word2Vec y BERT se guardan en cache/.
+El cuaderno 01 genera TF-IDF y Word2Vec y el cuaderno 03 (fase vectores) genera BERT.
+Los clasificadores originales están en cache/modelos_clasicos/.
+Los tres cuadernos usan las mismas particiones y comprueban las huellas al cargar matrices.
 
-`cache/` se crea al guardar los vectores y tampoco se sube. TF-IDF y Word2Vec se generan con
-el cuaderno 01 y BERT congelado con el cuaderno 03. Una caché compartida debe proceder del
-mismo reparto y de los mismos datos: las funciones comprueban que el contenido y el orden
-coinciden.
-
-Si se cambia el preprocesamiento o los parámetros de una representación, hay que volver a
-generar sus vectores antes de comparar resultados.
+La reproducción independiente usa cache/reproduccion/ para mantener intacta la entrega.
+Consultar el README principal para el orden de ejecución.

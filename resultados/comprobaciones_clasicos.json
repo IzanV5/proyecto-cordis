@@ -4,7 +4,7 @@
   "filas_metricas": 20,
   "proyectos_validacion": 9594,
   "proyectos_test": 3199,
-  "formato_sara": true,
+  "formato_comun": true,
   "metricas_recalculadas": true,
   "identificadores_y_etiquetas": true,
   "sin_ajuste_durante_test": true

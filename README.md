@@ -39,10 +39,11 @@ construye con `euroSciVocCode` y el catálogo `SciVocCodes.xlsx`: recorremos los
 cada proyecto en orden y nos quedamos con el primero que tenga una categoría de nivel 2 en su
 camino, junto con su raíz de nivel 1.
 
-Se conservan 31.982 proyectos (90,40 %). La diferencia con el 90,31 % del enunciado se
-explica así: 3.326 proyectos no tienen ningún código y otros 70 solo tienen códigos de primer
+Se conservan 31.982 proyectos (90,40 %), frente al 90,31 % aproximado del enunciado. El filtrado se desglosa así:
+3.326 proyectos no tienen ningún código y otros 70 solo tienen códigos de primer
 nivel. Comprobamos que todos los códigos usados existen en el catálogo y que esos 70 no tienen
-ninguna categoría de segundo nivel.
+ninguna categoría de segundo nivel. La causa exacta de la pequeña diferencia con el valor
+aproximado del enunciado no se conoce.
 
 Partición: 60 % entrenamiento, 30 % validación y 10 % test, es decir, 19.189 / 9.594 / 3.199
 proyectos, con semilla 42 y estratificada por la etiqueta de nivel 2. No hay proyectos
@@ -70,7 +71,7 @@ se descartan.
 
 ### Distribución de las categorías
 
-![Distribución de proyectos por categoría de nivel 2](resultados/graficas/Monica_distribucion_clases.png)
+![Distribución de proyectos por categoría de nivel 2](resultados/graficas/distribucion_clases.png)
 
 Las clases están muy desbalanceadas. Las más grandes son *biological sciences* (3.464),
 *computer and information sciences* (2.912) y *physical sciences* (2.613); la más pequeña,
@@ -82,27 +83,27 @@ Por eso usamos macro-F1 como métrica principal: da el mismo peso a todas las cl
 que la accuracy puede ser alta aunque el modelo ignore las pequeñas. La accuracy se reporta
 como complemento.
 
-![Diez categorías de nivel 2 más frecuentes](resultados/graficas/Monica_top10categoriasNivel2.png)
+![Diez categorías de nivel 2 más frecuentes](resultados/graficas/categorias_nivel2_top10.png)
 
 ### Longitud, año y país
 
-![Longitud de los resúmenes](resultados/graficas/Monica_longitud_resumenes.png)
+![Longitud de los resúmenes](resultados/graficas/longitud_resumenes.png)
 
 Los resúmenes tienen una media de unas 265 palabras y una mediana de 276; la mitad está entre
 257 y 289. Hay texto suficiente para las tres representaciones.
 
-![Proyectos por año de inicio](resultados/graficas/proyectos_por_anio_monica.png)
+![Proyectos por año de inicio](resultados/graficas/proyectos_por_anio.png)
 
-![Proyectos por país coordinador](resultados/graficas/Monica_proyectos_por_pais.png)
+![Proyectos por país coordinador](resultados/graficas/proyectos_por_pais.png)
 
 2019 es el año con más proyectos (4.799). Los países coordinadores con más proyectos son Reino
 Unido (5.027), España (3.928) y Alemania (3.464).
 
 ### Vocabulario y ejemplos
 
-![Palabras más frecuentes](resultados/graficas/Monica_palabras_frecuentes.png)
+![Palabras más frecuentes](resultados/graficas/palabras_frecuentes.png)
 
-![Nube de palabras](resultados/graficas/Monica_nube_palabras.png)
+![Nube de palabras](resultados/graficas/nube_palabras.png)
 
 Las palabras más frecuentes (*project*, *new*, *research*, *based*, *data*) son comunes a casi
 todas las áreas, así que interesa una representación que pese más los términos específicos.
@@ -140,7 +141,7 @@ Es el mínimo que tiene que superar cualquier modelo.
   pesos de clase) se ajusta solo con entrenamiento.
 - Hiperparámetros, épocas y mejoras se eligen por macro-F1 en validación.
 - El test se usa una vez al final, sin reentrenar. Los modelos y matrices se registraron antes
-  (`resultados/cierre_modelos_izan.json`).
+  (`resultados/cierre_modelos_clasicos.json`).
 - Todos los modelos se evalúan sobre los mismos proyectos y guardan sus predicciones por
   `projectID`, para poder compararlos de forma pareada.
 
@@ -181,7 +182,7 @@ contexto; BERT congelado usa el contexto, pero no está adaptado a la tarea.
   `[0.5, 2.0]`, con y sin `class_weight="balanced"` (`lbfgs`, 600 iteraciones). Word2Vec y
   BERT se estandarizan con entrenamiento. Se eligió porque es rápida con miles de columnas
   dispersas como las de TF-IDF y porque, al usar el mismo clasificador con las tres
-  representaciones, las diferencias se deben solo a la representación.
+  representaciones, se comparan sus resultados bajo el mismo protocolo.
 - **Red propia (PyTorch) con Word2Vec:** una capa oculta ReLU con dropout. Se prueban 128
   neuronas, dropout 0,2 y tasa 0,001, y 256 neuronas, dropout 0,3 y tasa 0,0005, con Adam,
   lotes de 256 y entropía cruzada ponderada por clase. Hasta 30 épocas, parando tras cinco sin
@@ -189,15 +190,16 @@ contexto; BERT congelado usa el contexto, pero no está adaptado a la tarea.
   Word2Vec ya da un vector de 300 dimensiones por resumen, y lo que se quiere comprobar es si
   un modelo no lineal mejora a la regresión logística con la misma entrada.
 
-Se ajustan en los dos niveles. Búsquedas y configuraciones en `resultados/busqueda_*_izan.csv`
-y `configuraciones_izan.json`.
+Se ajustan en los dos niveles. Búsquedas y configuraciones en `resultados/busqueda_lr.csv`, `resultados/busqueda_red.csv`
+y `resultados/configuraciones_clasicos.json`.
 
 ### 3.4 Fine-tuning de BERT y SciBERT
 
 Aquí se ajustan todos los pesos del Transformer con nuestras etiquetas:
 `AutoModelForSequenceClassification` con el mismo `bert-base-uncased` y una capa lineal
-encima. Al usar el mismo modelo base que en la versión congelada, la diferencia se debe solo a
-adaptar los pesos.
+encima. BERT original y BERT congelado comparten modelo base, pero también cambia el modo de
+representar el documento. La configuración final de nivel 2 utiliza SciBERT y combina
+preentrenamiento de dominio, ponderación y adaptación.
 
 Entrada sin preprocesar con `max_length=512`; AdamW, lote 16, 3 épocas, decaimiento 0,01,
 calentamiento del 10 %, fp16 y semilla 42, en una GPU T4 de Colab o Kaggle (valores dentro de
@@ -229,18 +231,18 @@ elegir, pueden ser algo optimistas; la estimación final es la de test.
 | Red propia | Word2Vec | 0,407 | 0,314 | 0,617 | 0,577 |
 | Clase mayoritaria | — | 0,108 | 0,005 | 0,392 | 0,094 |
 
-![Búsqueda de la regresión logística en validación](resultados/graficas/izan_validacion_lr_n2.png)
+![Búsqueda de la regresión logística en validación](resultados/graficas/validacion_lr_n2.png)
 
 Con TF-IDF y `C=2`, ponderar las clases baja la accuracy de 0,515 a 0,491 pero sube el
 macro-F1 de 0,332 a 0,395. Como la métrica principal es macro-F1, se eligió la versión
 ponderada.
 
-![Curvas de la red con Word2Vec](resultados/graficas/izan_mlp_word2vec_n2_curvas.png)
+![Curvas de la red con Word2Vec](resultados/graficas/mlp_word2vec_n2_curvas.png)
 
 En la red, la pérdida de validación se estanca y luego sube mientras la de entrenamiento sigue
 bajando; por eso se conserva la mejor época de validación (15 en nivel 2 y 6 en nivel 1).
 
-![Representaciones con el mismo clasificador, validación](resultados/graficas/izan_comparacion_representaciones_val.png)
+![Representaciones con el mismo clasificador, validación](resultados/graficas/comparacion_representaciones_val.png)
 
 ### 4.2 Fine-tuning
 
@@ -270,8 +272,7 @@ Cada decisión se comprobó con el bootstrap pareado:
 El macro-F1 de validación sube en las cuatro épocas (0,349 → 0,432 → 0,466 → 0,479). La
 pérdida de validación (ponderada) es mínima en la tercera y sube un poco en la cuarta (1,982 →
 1,734 → 1,684 → 1,726): el modelo empieza a confiar demasiado en algunas predicciones, pero
-sigue acertando más clases. Como elegimos por macro-F1, nos quedamos con la cuarta; más épocas seguramente ya
-no compensarían.
+sigue acertando más clases. Como elegimos por macro-F1, nos quedamos con la cuarta época de las probadas.
 
 ![Curvas de BERT sin pesos, nivel 2](resultados/graficas/finetuning_bert_n2_lr3e-05_curvas.png)
 
@@ -311,14 +312,14 @@ proyectos de validación.
 
 Entre paréntesis, el intervalo del 95 % con bootstrap.
 
-![Representaciones con el mismo clasificador, test](resultados/graficas/izan_comparacion_representaciones_test.png)
+![Representaciones con el mismo clasificador, test](resultados/graficas/comparacion_representaciones_test.png)
 
 ### 5.1 Qué diferencia es significativa
 
 Con 3.199 proyectos, el intervalo del 95 % de una diferencia pareada tiene un margen típico de
 ±1,6 puntos de accuracy y ±2,6 de macro-F1 (hasta ±3,4). Por debajo de 2–3 puntos de macro-F1
-no se puede distinguir una diferencia del azar, así que solo interpretamos las marcadas como
-significativas.
+no siempre se distingue una diferencia del ruido muestral. No es un umbral universal:
+interpretamos el intervalo pareado de cada comparación.
 
 | Comparación (A − B) | Nivel | Δ accuracy (IC 95 %) | ¿Sig.? | Δ macro-F1 (IC 95 %) | ¿Sig.? |
 | --- | ---: | --- | :---: | --- | :---: |
@@ -349,9 +350,9 @@ ninguna adelanta a otra. Que BERT congelado quede último tiene sentido: al prom
 no adaptado se mezcla información general del lenguaje, mientras que TF-IDF conserva los
 términos técnicos que distinguen cada área.
 
-**Fine-tuning.** Es el mejor modelo en las dos métricas y en los dos niveles. El mismo BERT
-pasa de ser la peor representación a ser el mejor modelo al adaptarlo: +0,213 de macro-F1 en
-nivel 2 frente a la versión congelada. Frente a TF-IDF gana +0,080 en nivel 2 y +0,036 en
+**Fine-tuning.** Es el mejor modelo en las dos métricas y en los dos niveles. SciBERT adaptado
+supera a BERT congelado en +0,213 de macro-F1 en nivel 2; la comparación combina cambios de
+modelo base, representación y adaptación. Frente a TF-IDF gana +0,080 en nivel 2 y +0,036 en
 nivel 1. En nivel 2 esto solo se consiguió con los pesos de clase: sin ellos ganaba en
 accuracy pero perdía en macro-F1 (−0,026 en validación).
 
@@ -386,7 +387,7 @@ muestreo, y no cambia ninguna conclusión.
 Algo más de la mitad de los errores de nivel 2 (y el 61 % en nivel 1) son otra categoría que
 el proyecto también tiene, pero que descartamos al quedarnos con la primera. Si contaran como
 acierto, la accuracy del fine-tuning pasaría de 0,599 a 0,807 en nivel 2 y de 0,715 a 0,888 en
-nivel 1. Este es el techo del que habla el enunciado.
+nivel 1. Es un diagnóstico de ambigüedad de la etiqueta, no un techo teórico de rendimiento.
 
 Los errores tampoco son aleatorios: el 35,7 % cae en una categoría hermana (misma raíz de nivel
 1), frente al 20,9 % esperable por azar. Las confusiones más frecuentes son entre ciencias
@@ -399,7 +400,7 @@ F1 = 0 del fine-tuning tienen 1 o 3 proyectos en test, demasiado pocos para medi
 
 Más detalle en `resultados/resumen_errores_test.csv`, `por_clase_*_test.csv` y
 `errores_*_test.csv`. Las matrices de confusión de TF-IDF están en
-`resultados/graficas/izan_confusion_elegido_n{1,2}_test.png`.
+`resultados/graficas/confusion_lr_tfidf_n{1,2}_test.png`.
 
 ## 6. Extensión
 
@@ -421,7 +422,7 @@ que contenga la etiqueta.
 | Texto + metadatos | 0,486 | 0,373 | 0,489 | 0,379 |
 | Clase mayoritaria | 0,108 | 0,005 | 0,108 | 0,005 |
 
-![Texto y metadatos, test](resultados/graficas/izan_extension_test.png)
+![Texto y metadatos, test](resultados/graficas/extension_test.png)
 
 Sin los resúmenes se consigue muy poco: en test, los metadatos solos recuperan alrededor del
 5 % de la mejora en macro-F1 que logra el texto sobre la clase mayoritaria, y un 6 % de la de
@@ -433,10 +434,9 @@ todo lo que aprende el modelo sale del resumen.
 
 ### 6.2 BERT frente a SciBERT
 
-El enunciado también propone comparar Transformer generales y del dominio. Con la misma
-configuración y los mismos pesos de clase, SciBERT mejora a BERT en +0,018 de macro-F1 en nivel
-2 (validación) y empata en nivel 1. Ayuda algo, pero mucho menos que adaptar el modelo o
-ponderar las clases.
+Con la misma configuración de entrenamiento y ponderación, SciBERT mejora a BERT en +0,018 de
+macro-F1 en nivel 2 (validación). En nivel 1, la configuración SciBERT ponderada y el BERT
+original empatan dentro de la incertidumbre.
 
 ## 7. Conclusiones y limitaciones
 
@@ -445,17 +445,23 @@ ponderar las clases.
   del proyecto y, contándolas, la accuracy sería del 81 % y el 89 %.
 - Con el mismo clasificador, TF-IDF es la mejor representación, seguida de Word2Vec y BERT
   congelado, y el orden no cambia entre niveles.
-- Adaptar BERT con fine-tuning es lo que más mejora y da el mejor modelo, con diferencias
+- Los Transformers adaptados son los mejores modelos, con diferencias
   significativas frente a TF-IDF. La red propia no mejora a la regresión logística.
 - El desbalance es la principal dificultad. Ponderar las clases fue clave: en el fine-tuning
   subió el macro-F1 en +0,091 sin perder accuracy.
 - Los metadatos casi no aportan, y SciBERT mejora poco a BERT.
 - Limitaciones: búsquedas de hiperparámetros pequeñas por el coste de GPU; un solo reparto y
   una sola semilla; clases con muy pocos proyectos, cuyo F1 no es fiable; y etiquetas en parte
-  generadas automáticamente a partir del mismo texto. Una continuación natural sería tratarlo
+  generadas automáticamente a partir del mismo texto. No hay identificadores repetidos entre
+  particiones, pero al normalizar mayúsculas y espacios, 13 resúmenes de validación y uno de test
+  coinciden con textos de entrenamiento. Se conservó el reparto original; esta coincidencia es
+  una limitación. Una continuación natural sería tratarlo
   como un problema multietiqueta.
 
 ## 8. Reproducción
+
+Entorno recomendado para los clasificadores: Python 3.12. Los dos Excel deben estar en
+datos/. Instalar las dependencias y el modelo de inglés de spaCy desde la raíz del repositorio:
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -463,22 +469,43 @@ python -m spacy download en_core_web_sm
 python -m jupyter lab
 ```
 
-Los dos Excel del enunciado van en `datos/` y no se suben a GitHub. Los cuadernos se ejecutan
-en orden:
+### Revisar la entrega sin entrenar
 
-1. `01_datos_y_representaciones.ipynb`. Se ejecutó en Google Colab; las celdas de subir y
-   descargar archivos solo sirven allí.
-2. `02_modelos_y_extension.ipynb`. Está guardado en modo final (`EVALUAR_TEST=True`,
-   `SOLO_MODELOS_ELEGIDOS=True`); para reentrenar desde cero, poner los dos a `False`.
-3. `03_bert_y_comparacion.ipynb`. Lo que necesita GPU está desactivado con interruptores:
-   `GENERAR_TODO` (BERT congelado, 16,5 min en una T4), `ENTRENAR_FT` y
-   `EJECUTAR_PLAN_MEJORAS` (unos 30–35 min por modelo). La evaluación en test solo predice y
-   funciona en CPU.
+- El cuaderno 01 ejecuta el EDA y muestra las estadísticas de las representaciones guardadas.
+- El cuaderno 03, con FASE = "analisis" (valor por defecto), verifica y reúne las predicciones
+  existentes, calcula intervalos y analiza errores. Seleccionar CONJUNTO = "val" o "test".
+  Solo necesita los Excel y los CSV, no GPU ni modelos Transformer.
+- El cuaderno 02, en el modo normal, carga los modelos originales de datos/cache/modelos_clasicos/
+  y las matrices de datos/cache/. Comprueba sus huellas antes de predecir. Si faltan, se pueden
+  consultar los resultados de la entrega sin esos archivos. Los pesos de Transformers se conservan
+  fuera del repositorio, en modelos/.
 
-Los resultados ya están en `resultados/`, así que no hace falta reentrenar para revisar el
-análisis. Las matrices de vectores y los pesos de los modelos (unos 440 MB cada uno) no se
-suben por su tamaño. Las versiones de las bibliotecas están en `resultados/entorno_izan.json` y
-en `resultados/finetuning_busqueda_nivel*.csv`.
+### Reproducir desde cero
+
+Para no sustituir la entrega, iniciar un entorno nuevo con CORDIS_REPRODUCCION=1 antes de
+importar funciones.py (en PowerShell: $env:CORDIS_REPRODUCCION = "1"; en Colab o Kaggle:
+os.environ["CORDIS_REPRODUCCION"] = "1"). Se guardan los resultados en resultados_reproduccion/,
+los vectores y clasificadores en datos/cache/reproduccion/ y los Transformers en modelos/reproduccion/.
+Se conserva resultados/particiones.csv.
+
+1. Cuaderno 01: genera TF-IDF y Word2Vec.
+2. Cuaderno 03, FASE = "vectores": genera BERT congelado.
+3. Cuaderno 02: ajusta con train y validación y evalúa las configuraciones elegidas en test.
+4. Cuaderno 03, FASE = "entrenamiento": ejecuta la búsqueda de fine-tuning con GPU.
+5. Cuaderno 03, FASE = "test": evalúa las configuraciones elegidas usando los pesos de esa ejecución.
+6. Cuaderno 03, FASE = "analisis": genera la comparación, primero con CONJUNTO = "val" y después "test".
+
+Ejecutar cada fase desde un kernel nuevo. En Colab o Kaggle, montar o copiar el repositorio,
+los Excel y las cachés de la misma ejecución antes de continuar; CORDIS_PROYECTO permite indicar la
+ruta del proyecto en el cuaderno 03. Las versiones originales están en entorno_clasicos.json,
+bert_congelado_config.json y finetuning_busqueda_nivel*.csv dentro de resultados/. Para GPU
+usar la instalación de PyTorch compatible con CUDA y las versiones de Transformers registradas
+para cada entrenamiento. Las versiones, hardware y semillas pueden causar pequeñas diferencias
+en un nuevo entrenamiento, por lo que no se exige que sus pesos tengan la misma huella original.
+
+El 10 de diciembre se unificaron los nombres y los análisis sin reentrenar: se preservaron las
+predicciones, las métricas y la fecha del cierre original; la huella del JSON de configuraciones
+se actualizó por el cambio de identificadores. Las huellas de los pesos y matrices siguen intactas.
 
 ## 9. Contribuciones
 
